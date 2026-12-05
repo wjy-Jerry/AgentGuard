@@ -10,27 +10,37 @@ def build_provider(session, resource, *, emit, enabled):
 
     def call(_, deadline_ns):
         deadline = monotonic() + (deadline_ns - monotonic_ns()) / 1e9
-        return get_project_context(emit=emit, deadline=deadline) or ""
+        result = get_project_context(emit=emit, deadline=deadline)
+        if result is None:
+            raise RuntimeError("AgentForge returned no project notes")
+        return result
 
     name = "mcp.project_notes"
     tool = Tool({"resource": Field()}, call, "resource")
     rules = [Rule(session.actor, session.workflow, name, resource, {Source.HOST})] if enabled else []
-    runtime = Runtime(Policy(rules), {name: tool})
+    runtime = Runtime(Policy(rules), {name: tool}, tool_timeout=10)
     return AgentForgeProjectNotes(runtime, session, name, resource)
 
 
 if __name__ == "__main__":
+    import argparse
     import json
 
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--allow-fixture", action="store_true")
+    args = parser.parse_args()
     events = []
 
     def emit(event, detail):
         events.append({"event": event, **detail})
 
-    provider = build_provider(Session("member", "notes-demo", "plan"), "notes", emit=emit, enabled=False)
+    provider = build_provider(Session("member", "notes-demo", "plan"), "notes",
+                              emit=emit, enabled=args.allow_fixture)
     try:
-        assert provider(emit=emit) is None
-        assert events == [{"event": "agentguard_project_notes", "status": "denied", "source": "tool"}]
-        print(json.dumps(events))
+        result = provider(emit=emit)
+        expected = "allowed" if args.allow_fixture else "denied"
+        print(json.dumps({"events": events, "result": result, "audit": provider.runtime.audit.snapshot()}))
+        if events[-1]["status"] != expected:
+            raise SystemExit(1)
     finally:
         provider.runtime.approvals.close()

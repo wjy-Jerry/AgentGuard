@@ -7,7 +7,7 @@ name = "agentguard-runtime"
 version = "0.1.0"
 description = "Deterministic tool authorization and local agent security evaluation"
 requires-python = ">=3.11"
-license = "MIT"
+license = {file = "LICENSE"}
 dependencies = ["PyYAML==6.0.2"]
 
 [project.optional-dependencies]

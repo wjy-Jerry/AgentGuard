@@ -1,0 +1,66 @@
+[
+  {
+    "events": [
+      {
+        "event": "agentguard_project_notes",
+        "status": "denied",
+        "source": "tool"
+      }
+    ],
+    "result": null,
+    "audit": [
+      {
+        "seq": 1,
+        "run": "notes-demo",
+        "call": "27d3590305f3cf60",
+        "event": "denied",
+        "reason": "deny",
+        "elapsed_ms": 0.045,
+        "tool": "mcp.project_notes"
+      }
+    ]
+  },
+  {
+    "events": [
+      {
+        "event": "tool_started",
+        "tool": "mcp.project_notes",
+        "transport": "stdio"
+      },
+      {
+        "event": "tool_finished",
+        "tool": "mcp.project_notes",
+        "transport": "stdio",
+        "result_chars": 61,
+        "truncated": false,
+        "duration_ms": 1333
+      },
+      {
+        "event": "agentguard_project_notes",
+        "status": "allowed",
+        "source": "tool"
+      }
+    ],
+    "result": "Synthetic project notes for the local AgentGuard integration.",
+    "audit": [
+      {
+        "seq": 1,
+        "run": "notes-demo",
+        "call": "e4a767dbee862b86",
+        "event": "dispatch",
+        "reason": "allow",
+        "elapsed_ms": 0.0259,
+        "tool": "mcp.project_notes"
+      },
+      {
+        "seq": 2,
+        "run": "notes-demo",
+        "call": "e4a767dbee862b86",
+        "event": "allowed",
+        "reason": "allow",
+        "elapsed_ms": 1333.0647,
+        "tool": "mcp.project_notes"
+      }
+    ]
+  }
+]
