@@ -74,4 +74,4 @@ agentguard replay datasets/holdout.json runs/model.json --scores runs/scores.jso
 
 ## Engineering status
 
-Local Windows tests, fixture replay, a package install from a fresh local checkout and the loopback viewer are covered by the delivery verification. GitHub Actions and Docker configurations are included. Remote Actions, published GitHub Release, remote clone and Docker execution require an accessible GitHub repository and Docker host. See [release notes](docs/release.md) for status.
+The [release notes](docs/release.md) link to package installation, fixture regression and replay checks across Windows and Ubuntu. The [published-release workflow](https://github.com/wjy-Jerry/AgentGuard/actions/workflows/release-smoke.yml) clones the GitHub tag, verifies its commit and runs the benchmark in a container with networking disabled.

@@ -8,6 +8,6 @@ This release contains the Python SDK, command-line evaluator, independent worker
 - The AgentForge stdio smoke exercised both decisions against the installed dev2 provider and a synthetic local MCP server. See [captured evidence](../evidence/agentforge-stdio-smoke.json).
 - The report viewer returned HTTP 200 over loopback and matched the exported static report.
 - GitHub Actions runs the benchmark, replay and tests on Windows and Ubuntu for Python 3.11 and 3.13. See the [workflow runs](https://github.com/wjy-Jerry/AgentGuard/actions/workflows/ci.yml) for remote status.
-- A Docker configuration is included for the deterministic CLI. Docker execution was unavailable on the verification host.
+- The [published-release workflow](https://github.com/wjy-Jerry/AgentGuard/actions/workflows/release-smoke.yml) verifies a clean public clone and exercises the released Docker image on its Ubuntu runner.
 
 The original project uses MIT. See the [third-party inventory](third-party.md) and [threat model](threat-model.md) for deployment and redistribution boundaries.

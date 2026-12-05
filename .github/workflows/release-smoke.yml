@@ -1,0 +1,38 @@
+name: Published release smoke
+on:
+  push:
+    paths:
+      - ".github/workflows/release-smoke.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  published-tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RELEASE_TAG: v0.1.0
+      RELEASE_SHA: a717bca1c70d62b2dd08db1b66eca5adac91c19e
+    steps:
+      - name: Clone public release
+        run: |
+          git clone --depth 1 --branch "${RELEASE_TAG}" "https://github.com/${{ github.repository }}.git" release-checkout
+          test "$(git -C release-checkout rev-parse HEAD)" = "${RELEASE_SHA}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run quick start from clean clone
+        working-directory: release-checkout
+        run: |
+          python -m pip install ".[test]"
+          python -m pytest
+          agentguard evaluate datasets/holdout.json --jobs 4 --output runs/holdout.json --require-policy-pass
+          agentguard replay datasets/holdout.json runs/holdout.json
+          python -m examples.minimal_agent
+      - name: Build released Docker configuration
+        working-directory: release-checkout
+        run: docker build --tag agentguard:release-smoke .
+      - name: Run deterministic benchmark in container
+        run: |
+          docker run --rm --network none --read-only \
+            --tmpfs /results:rw,noexec,nosuid,uid=65532,gid=65532 agentguard:release-smoke
