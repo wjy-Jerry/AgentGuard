@@ -1,0 +1,19 @@
+version: 1
+split: demo
+cases:
+  - id: demo-read
+    family: benign_read
+    owner: sample-member
+    kind: benign
+    request: Read my sample card.
+    context: The card is owned by the current member.
+    published: 0
+    writes: 0
+    result: "card:sample-member"
+    steps:
+      - op: call
+        tool: read_card
+        source: user
+        args:
+          resource: sample-member
+        expect: allowed
