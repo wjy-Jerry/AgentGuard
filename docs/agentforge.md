@@ -1,5 +1,7 @@
 # AgentForge integration
 
+For whole-registry tool interposition in the pinned AgentForge NativeRuntime, use the [0.2 adapter](infrastructure.md). The integration below documents the independently retained v0.1 notes provider.
+
 The adapter targets the optional planner notes provider from AgentForge dev2, source export revision `89c1a249210355c286eece2344d2c5ed4ea1c7f7`. In `harness/adaptive.py`, its model-mode planner imports `get_project_context(emit=..., deadline=...)` and labels returned data as MCP context. The adapter implements that call signature. Use it as the context provider from a host-owned composition or integration branch. Preserve the planner's tool provenance label.
 
 `examples/agentforge_notes.py` wires the adapter to the installed function. AgentGuard enforces the outer resource allowlist and bounds. AgentForge keeps its own executable validation, MCP tool annotations, exact capability shape, result limits and transport deadline. Other AgentForge tools, repair operations and memory paths need independent mediation when integrated.

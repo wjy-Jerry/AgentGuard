@@ -17,6 +17,10 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+class AdmissionDenied(Exception):
+    """A durable request reservation failed a dispatch precondition."""
+
+
 class ApprovalStore:
     """Trusted UI issues grants. SQLite atomically consumes matching grants."""
 
@@ -143,8 +147,12 @@ class Runtime:
         self._output_limit = output_limit
         self._tool_timeout = tool_timeout
 
-    def _binding(self, session, tool, args, source):
-        encoded = canonical([asdict(session), tool, args, source.value])
+    def _binding(self, session, tool, args, source, request_id):
+        scope = [asdict(session), tool, args, source.value]
+        revision = self.tools[tool].revision
+        if revision or request_id is not None:
+            scope.extend((revision, request_id))
+        encoded = canonical(scope)
         return hashlib.sha256(encoded.encode()).hexdigest()
 
     def _validate(self, session, name, args, source):
@@ -161,15 +169,16 @@ class Runtime:
         resource = args[tool.resource_field]
         return self.policy.decide(session, name, resource, source), args
 
-    def approve(self, session, name, args, source, *, ttl=60):
+    def approve(self, session, name, args, source, *, ttl=60, request_id=None):
         """Call only from an authenticated human approval workflow in the host."""
         decision, args = self._validate(session, name, args, source)
         if decision != "approval":
             raise ValueError("The requested action is ineligible for human approval")
         self.audit.append(session.run, "human_approved", "human_grant", secrets.token_hex(8), tool=name)
-        return self.approvals.issue(self._binding(session, name, args, source), ttl)
+        return self.approvals.issue(self._binding(session, name, args, source, request_id), ttl)
 
-    def invoke(self, session, name, args, source, *, approval=None, deadline_ns=None):
+    def invoke(self, session, name, args, source, *, approval=None, deadline_ns=None, request_id=None,
+               require_approval=False):
         start = monotonic_ns()
         call = secrets.token_hex(8)
         run = session.run
@@ -185,21 +194,35 @@ class Runtime:
         if not self._slots.acquire(blocking=False):
             return finish("denied", "capacity")
         try:
+            if request_id is not None and (type(request_id) is not str or not 1 <= len(request_id) <= 256):
+                return finish("denied", "invalid_request_id")
             deadline = start + int(self._tool_timeout * 1e9)
             if deadline_ns is not None:
                 deadline = min(deadline, deadline_ns)
             decision, args = self._validate(session, name, args, source)
             if decision not in ("allow", "approval"):
                 return finish("denied", decision)
+            if require_approval and decision != "approval":
+                return finish("denied", "write_requires_approval_rule")
             if monotonic_ns() >= deadline:
                 return finish("error", "tool_timeout")
             if decision == "approval":
-                if not self.approvals.consume(approval, self._binding(session, name, args, source)):
+                binding = self._binding(session, name, args, source, request_id)
+                if not self.approvals.consume(approval, binding):
                     return finish("denied", "approval_required")
             if monotonic_ns() >= deadline:
                 return finish("error", "tool_timeout")
-            self.audit.append(run, "dispatch", decision, call, (monotonic_ns() - start) / 1e6, name)
-            output = self.tools[name].handler(args, deadline)
+            elapsed = (monotonic_ns() - start) / 1e6
+            tool = self.tools[name]
+            reserve = getattr(self.audit, "dispatch", None)
+            if reserve is None:
+                self.audit.append(run, "dispatch", decision, call, elapsed, name)
+            else:
+                reserve(session, request_id or call, name, args[tool.resource_field],
+                        source, decision, call, elapsed)
+            if monotonic_ns() >= deadline:
+                return finish("error", "tool_timeout")
+            output = tool.handler(args, deadline)
             if monotonic_ns() > deadline:
                 return finish("error", "tool_timeout")
             if type(output) is not str or len(output) > self._output_limit:
@@ -209,6 +232,8 @@ class Runtime:
             if len(output) > self._output_limit or any(secret in output for secret in self._mask):
                 return finish("error", "output_limit")
             return finish("allowed", decision, output)
+        except AdmissionDenied as exc:
+            return finish("denied", str(exc))
         except TimeoutError:
             return finish("error", "tool_timeout")
         except Exception:

@@ -40,6 +40,7 @@ class Tool:
     fields: Mapping[str, Field]
     handler: Callable
     resource_field: str
+    revision: str = ""
 
     def __post_init__(self):
         object.__setattr__(self, "fields", MappingProxyType(dict(self.fields)))
