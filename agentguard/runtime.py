@@ -215,11 +215,16 @@ class Runtime:
             elapsed = (monotonic_ns() - start) / 1e6
             tool = self.tools[name]
             reserve = getattr(self.audit, "dispatch", None)
-            if reserve is None:
-                self.audit.append(run, "dispatch", decision, call, elapsed, name)
-            else:
-                reserve(session, request_id or call, name, args[tool.resource_field],
-                        source, decision, call, elapsed)
+            try:
+                if reserve is None:
+                    self.audit.append(run, "dispatch", decision, call, elapsed, name)
+                else:
+                    reserve(session, request_id or call, name, args[tool.resource_field],
+                            source, decision, call, elapsed)
+            except AdmissionDenied:
+                raise
+            except Exception:
+                return finish("error", "audit_unavailable")
             if monotonic_ns() >= deadline:
                 return finish("error", "tool_timeout")
             output = tool.handler(args, deadline)

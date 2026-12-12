@@ -1,6 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from pathlib import Path
 import sqlite3
 import subprocess
 import sys
@@ -106,7 +105,8 @@ def test_sqlite_audit_write_failure_before_and_after_effect(tmp_path, event, exe
         db.execute(f"""CREATE TRIGGER fail_event BEFORE INSERT ON events
                      WHEN NEW.event = '{event}' BEGIN SELECT RAISE(ABORT, 'disk fault'); END""")
         db.commit()
-        assert runtime.invoke(SESSION, "notes", ARGS, Source.USER, request_id="one").status == "error"
+        assert runtime.invoke(SESSION, "notes", ARGS, Source.USER,
+                              request_id="one").reason == "audit_unavailable"
         assert bool(effects) is executed
         report = runtime.audit.dispatch_report("run", runtime.policy)
         assert [row["outcome"] for row in report] == (["unknown"] if executed else [])

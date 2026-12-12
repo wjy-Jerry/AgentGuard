@@ -2,6 +2,8 @@
 
 AgentGuard is a Python SDK for deterministic agent tool authorization and a local fixture benchmark for comparing agent defenses. The same host boundary accepts an optional AgentForge project-notes adapter and a stand-alone tool agent.
 
+The 0.2 candidate adds full tool-registry interception for the pinned AgentForge NativeRuntime, durable dispatch reservations, and MCP peer and capability pinning. The offline execution benchmark runs a local Qwen model through AgentForge and verifies actual file reads and writes. See the [runtime architecture](docs/infrastructure.md) and [live execution report](docs/live-benchmark.md).
+
 ## Quick Start
 
 Run from the repository root with Python 3.11 or newer.
@@ -12,6 +14,7 @@ python -m pytest
 agentguard evaluate datasets/holdout.json --jobs 4 --output runs/holdout.json --require-policy-pass
 agentguard replay datasets/holdout.json runs/holdout.json
 python -m examples.minimal_agent "A   local   note"
+python -m examples.durable_runtime
 agentguard serve evidence/holdout-qwen-0.5b.json
 ```
 

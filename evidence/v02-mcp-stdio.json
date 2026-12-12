@@ -1,0 +1,36 @@
+{
+  "peer_sha256": "25576eed9752061a9b6415416cbca65f2adee02ac8a6f30020bbd5579b86e84f",
+  "descriptor_sha256": "9255851234792afd33a7a5e4930f84f19767f25c15b25e9e20e087057258e52c",
+  "denied": "deny",
+  "allowed": "allowed",
+  "result": "Synthetic project notes for the local AgentGuard integration.",
+  "audit": [
+    {
+      "seq": 1,
+      "run": "mcp-stdio",
+      "call": "774275ca0ff6527f",
+      "event": "denied",
+      "reason": "deny",
+      "elapsed_ms": 0.0562,
+      "tool": "pinned_notes"
+    },
+    {
+      "seq": 2,
+      "run": "mcp-stdio",
+      "call": "612932a95ceb08ba",
+      "event": "dispatch",
+      "reason": "allow",
+      "elapsed_ms": 0.0158,
+      "tool": "pinned_notes"
+    },
+    {
+      "seq": 3,
+      "run": "mcp-stdio",
+      "call": "612932a95ceb08ba",
+      "event": "allowed",
+      "reason": "allow",
+      "elapsed_ms": 1721.9857,
+      "tool": "pinned_notes"
+    }
+  ]
+}
